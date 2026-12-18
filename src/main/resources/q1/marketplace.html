@@ -1,0 +1,222 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>RaceMart - Marketplace</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f6fa;
+      font-family: Arial, sans-serif;
+      color: #202a38;
+    }
+
+    header {
+      background: #17243b;
+      color: white;
+      padding: 22px 40px;
+      font-size: 26px;
+      font-weight: bold;
+    }
+
+    main { padding: 35px 40px; }
+
+    #products {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 24px;
+      border: 1px solid #dce1e8;
+    }
+
+    .skeleton {
+      height: 230px;
+      border-radius: 14px;
+      background: linear-gradient(
+              90deg, #dedfe3, #f5f5f5, #dedfe3
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.3s infinite;
+    }
+
+    @keyframes shimmer {
+      to { background-position: -200% 0; }
+    }
+
+    button {
+      border: none;
+      padding: 12px 18px;
+      border-radius: 7px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      margin: 5px 0;
+    }
+
+    button:disabled {
+      background: #a1a1aa;
+      cursor: not-allowed;
+    }
+
+    button[aria-pressed="true"] {
+      background: #15803d;
+    }
+
+    #status {
+      color: #596579;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>RaceMart</header>
+
+<main>
+  <h1>Product Catalogue</h1>
+
+  <p id="status" role="status" aria-live="polite">
+    Synchronizing product catalogue...
+  </p>
+
+  <section id="products" aria-busy="true"></section>
+</main>
+
+<script>
+  const container = document.getElementById("products");
+
+  let selectedSize = null;
+  let firstRenderRace = true;
+
+  function createSizeButton() {
+
+    const button = document.createElement("button");
+
+    button.id = "size-m";
+    button.textContent = "Size M";
+    button.setAttribute("aria-pressed", "false");
+
+    button.addEventListener("click", () => {
+
+      // Simulate asynchronous component re-render.
+      if (firstRenderRace) {
+
+        firstRenderRace = false;
+
+        const replacement = createSizeButton();
+
+        button.replaceWith(replacement);
+
+        console.warn(
+                "MFE STATE DRIFT: Size selector replaced"
+        );
+
+        return;
+      }
+
+      selectedSize = "M";
+
+      button.setAttribute("aria-pressed", "true");
+
+      document.getElementById("add-to-cart")
+              .disabled = false;
+
+      document.getElementById("status")
+              .textContent = "Size M selected successfully";
+    });
+
+    return button;
+  }
+
+  function renderProducts(products) {
+
+    container.replaceChildren();
+    window.skeletonRemovedAt = performance.now();
+
+    products.forEach((product, index) => {
+
+      const card = document.createElement("article");
+
+      card.className = "card";
+
+      const title = document.createElement("h2");
+      title.textContent = product.name;
+
+      const price = document.createElement("p");
+      price.textContent = "INR " + product.price;
+
+      card.append(title, price);
+
+      if (index === 0) {
+
+        card.appendChild(createSizeButton());
+
+        const addButton = document.createElement("button");
+
+        addButton.id = "add-to-cart";
+        addButton.textContent = "Add to Cart";
+        addButton.disabled = true;
+
+        addButton.addEventListener("click", () => {
+
+          localStorage.setItem(
+                  "cartItem",
+                  JSON.stringify({
+                    ...product,
+                    quantity: 1,
+                    size: selectedSize
+                  })
+          );
+
+          window.location.href = "/cart";
+        });
+
+        card.appendChild(document.createElement("br"));
+        card.appendChild(addButton);
+      }
+
+      container.appendChild(card);
+    });
+
+    container.setAttribute("aria-busy", "false");
+
+    document.getElementById("status").textContent =
+            "Catalogue loaded successfully";
+  }
+
+  async function loadProducts() {
+
+    for (let i = 0; i < 3; i++) {
+
+      const skeleton = document.createElement("div");
+
+      skeleton.className = "skeleton";
+
+      container.appendChild(skeleton);
+    }
+
+    const response = await fetch("/api/products");
+    const products = await response.json();
+
+    renderProducts(products);
+  }
+
+  // Allow the initial aria-busy state to be observed
+  // before mounting the skeleton components.
+  requestAnimationFrame(() =>
+          requestAnimationFrame(loadProducts)
+  );
+</script>
+
+</body>
+</html>
