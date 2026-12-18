@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <title>Ledger Authorization Sandbox</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+            color: #17243b;
+        }
+
+        header {
+            padding: 24px 40px;
+            background: #17243b;
+            color: white;
+            font-size: 24px;
+        }
+
+        main {
+            max-width: 720px;
+            margin: 40px auto;
+        }
+
+        main-application {
+            display: block;
+            padding: 24px;
+            background: white;
+            border-radius: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>Ledger Security Sandbox</header>
+
+<main>
+
+    <h1>Payment Gateway</h1>
+
+    <p>Nested Shadow DOM accessibility demonstration</p>
+
+    <main-application id="app-root">
+    </main-application>
+
+</main>
+
+<script>
+
+    window.__fixtureReady = false;
+
+    // Layer 1: Closed Shadow DOM.
+
+    const mainApp = document.querySelector(
+        "main-application"
+    );
+
+    const closedRoot = mainApp.attachShadow({
+        mode: "closed"
+    });
+
+    // Layer 2: Payment gateway with open Shadow DOM.
+
+    const paymentGateway = document.createElement(
+        "payment-gateway"
+    );
+
+    paymentGateway.className = "secure-module";
+
+    closedRoot.appendChild(paymentGateway);
+
+    const openRoot = paymentGateway.attachShadow({
+        mode: "open"
+    });
+
+    // Layer 3: Same-origin iframe.
+
+    const frame = document.createElement("iframe");
+
+    frame.title = "Ledger authorization panel";
+
+    frame.style.width = "100%";
+    frame.style.height = "250px";
+    frame.style.border = "1px solid #dce1e8";
+    frame.style.borderRadius = "10px";
+
+    // Generate different identifiers on every page load.
+
+    const dynamicId = crypto.randomUUID();
+
+    const dynamicQa = crypto.randomUUID();
+
+    frame.srcdoc = `
+        <!DOCTYPE html>
+        <html lang="en">
+
+        <body style="
+            font-family: Arial;
+            padding: 20px;
+            color: #17243b;
+        ">
+
+            <h2>Authorize Transaction</h2>
+
+            <button
+                id="${dynamicId}"
+                class="action-trigger"
+                data-qa="${dynamicQa}"
+                role="button"
+                aria-label="Authorize Ledger"
+                aria-pressed="false"
+                style="
+                    background: #2563eb;
+                    color: white;
+                    border: none;
+                    padding: 14px 20px;
+                    border-radius: 8px;
+                    cursor: pointer;
+                ">
+                Authorize Ledger
+            </button>
+
+            <button
+                role="button"
+                aria-label="Cancel Ledger">
+                Cancel
+            </button>
+
+            <p
+                role="status"
+                aria-live="polite">
+                Awaiting authorization
+            </p>
+
+        </body>
+        </html>
+    `;
+
+    frame.addEventListener("load", () => {
+
+        const frameDocument = frame.contentDocument;
+
+        const target = frameDocument.querySelector(
+            '[aria-label="Authorize Ledger"]'
+        );
+
+        if (!target) return;
+
+        const status = frameDocument.querySelector(
+            '[role="status"]'
+        );
+
+        target.addEventListener("click", () => {
+
+            target.setAttribute("aria-pressed", "true");
+
+            status.textContent =
+                "Ledger authorized successfully";
+
+            target.style.background = "#15803d";
+        });
+
+        window.__fixtureReady = true;
+
+        console.log(
+            "SANDBOX READY: Dynamic ID = " + dynamicId
+        );
+
+        console.log(
+            "SANDBOX READY: Dynamic data-qa = " + dynamicQa
+        );
+    });
+
+    openRoot.appendChild(frame);
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1 @@
+Get-Clipboard | Set-Content evidence/q3/execution-log.txt
